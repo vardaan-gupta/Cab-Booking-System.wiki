@@ -1,268 +1,198 @@
-# Nitro Cab Booking System - Documentation
+# Nitro Cab Booking System - Technical Documentation
 
-## 1. Repository Overview
+## Repository Purpose and Functionality
 
-### Purpose
-The Nitro Cab Booking System is a Java-based application that simulates an intelligent cab booking and dispatch system. The system is designed to efficiently manage cab requests by matching available cabs with customer bookings based on profitability, availability, and location optimization.
+The Nitro Cab Booking System is a Java-based cab booking and dispatch management system designed to optimize cab allocation based on profit maximization. The system intelligently assigns cabs to customer requests by calculating profitability, considering factors such as distance, travel time, and cab availability. It aims to maximize revenue for the cab company while ensuring efficient service delivery.
 
-### Functionality
-This system provides core functionality for:
-- **Cab Fleet Management**: Register and track multiple cabs in the system
-- **Dynamic Cab Allocation**: Intelligently assign cabs to customer requests based on profit optimization
-- **Real-time Availability Tracking**: Monitor cab locations and availability windows
-- **Profit-Based Selection**: Prioritize profitable rides while ensuring minimum profit thresholds
-- **Time-Constraint Management**: Ensure cabs can reach pickup locations within required timeframes
-
-### Key Features
-- Profit maximization algorithm (minimum 20% profit margin)
-- Location-based cab selection
-- Time availability validation (15-minute spare time requirement)
-- Journey tracking and history maintenance
-- Distance and cost calculations based on configurable constants
+### Key Features:
+- **Profit-based Cab Allocation**: Assigns cabs to requests based on maximum profit calculation
+- **Real-time Availability Management**: Tracks cab locations and availability in real-time
+- **Time and Distance Calculations**: Computes travel times and distances between locations
+- **Exception Handling**: Manages scenarios where no cab is available for a request
+- **Journey History Tracking**: Maintains records of all journeys served by each cab
 
 ---
 
-## 2. System Architecture
+## System Architecture
 
-### Architectural Pattern
-The system follows a **layered architecture** with clear separation of concerns:
+The system follows a **layered architecture** pattern with clear separation of concerns:
 
-```
-┌─────────────────────────────────────────┐
-│     Interface Layer (ICabBookingSystem) │
-├─────────────────────────────────────────┤
-│   Business Logic Layer                  │
-│   (CabBookingSystemImpl)                │
-├─────────────────────────────────────────┤
-│   Domain Model Layer                    │
-│   (Cab, CabRequest)                     │
-├─────────────────────────────────────────┤
-│   Constants & Configuration             │
-│   (CabSystemConstants)                  │
-└─────────────────────────────────────────┘
-```
+### Architecture Layers:
 
-### Technology Stack
-- **Language**: Java 7+
-- **Build Tool**: Maven
-- **Testing Framework**: JUnit 4.12
-- **Design Pattern**: Repository pattern with interface-based design
+1. **Service Layer** (`ICabBookingSystem`, `CabBookingSystemImpl`)
+   - Core business logic for cab booking operations
+   - Manages the pool of available cabs
+   - Handles cab request processing and allocation
+
+2. **Domain Model Layer** (`Cab`, `CabRequest`)
+   - Represents core business entities
+   - Encapsulates domain logic and business rules
+   - Manages entity state and behavior
+
+3. **Configuration Layer** (`CabSystemConstants`)
+   - Centralized configuration management
+   - Defines system-wide constants for pricing and distance calculations
+
+4. **Exception Layer** (`CabNotAvailableException`)
+   - Custom exception handling for business scenarios
+   - Provides meaningful error messages for failure cases
 
 ---
 
-## 3. Main Components
+## Main Components
 
-### 3.1 ICabBookingSystem (Interface)
-**Package**: `com.sapient.nitrocab`
-
-**Purpose**: Defines the contract for the cab booking system
+### 1. **ICabBookingSystem** (Interface)
+**Purpose**: Defines the contract for cab booking operations
 
 **Key Methods**:
-- `addCab(Cab cab)`: Register a new cab in the system
-- `requestForCab(CabRequest request)`: Process a cab booking request
-- `getNumofCabsRunning()`: Retrieve the count of active cabs
+- `addCab(Cab cab)`: Registers a new cab in the system
+- `requestForCab(CabRequest request)`: Processes a cab booking request
+- `getNumofCabsRunning()`: Returns the count of active cabs
 
-### 3.2 CabBookingSystemImpl (Core Business Logic)
-**Package**: `com.sapient.nitrocab`
+---
 
-**Purpose**: Implements the cab booking system with intelligent allocation logic
+### 2. **CabBookingSystemImpl** (Implementation)
+**Purpose**: Core booking engine that implements the cab allocation algorithm
 
 **Key Responsibilities**:
-- Maintains a pool of available cabs using `HashSet<Cab>`
+- Maintains a pool of available cabs using a HashSet
 - Implements profit-maximization algorithm for cab selection
-- Validates cab availability based on time and location constraints
-- Handles exceptions when no suitable cab is available
+- Ensures minimum profit threshold (20%) before allocation
+- Throws `CabNotAvailableException` when no suitable cab is found
 
 **Allocation Algorithm**:
 1. Iterates through all available cabs
-2. Checks if cab can reach pickup location in time
-3. Calculates profit for each eligible cab
-4. Selects cab with maximum profit (>20% threshold)
-5. Assigns journey to selected cab or throws exception
+2. Checks if each cab can reach pickup location in time
+3. Calculates profit percentage for each eligible cab
+4. Selects cab with maximum profit (if profit > 20%)
+5. Updates cab's journey and location
 
-### 3.3 Cab (Domain Entity)
-**Package**: `com.sapient.nitrocab`
+---
 
+### 3. **Cab** (Entity)
 **Purpose**: Represents a cab with its state, location, and journey history
 
 **Key Attributes**:
-- `id`: Unique cab identifier
+- `id`: Unique identifier for the cab
 - `location`: Current location code
-- `availableFrom`: Next available timestamp
-- `requests`: History of served requests
+- `availableFrom`: Timestamp when cab becomes available
+- `requests`: List of served requests
 
 **Key Methods**:
-- `gotTimeToServeThis(CabRequest)`: Validates if cab can serve request (15-min buffer)
-- `getProfit(CabRequest)`: Calculates profit percentage for the journey
-- `addJourney(CabRequest)`: Updates cab state after assignment
-- `getTimeToReach(CabRequest)`: Calculates travel time to pickup location
+- `gotTimeToServeThis(CabRequest)`: Checks if cab can reach pickup location with 15-minute buffer
+- `getProfit(CabRequest)`: Calculates profit percentage for a request
+- `addJourney(CabRequest)`: Updates cab state after accepting a request
+- `getTimeToReach(CabRequest)`: Computes travel time to pickup location
 
 **Business Rules**:
-- Requires minimum 15-minute spare time before pickup
-- Tracks availability based on journey completion times
-- Updates location after each journey
+- Requires minimum 15 minutes spare time before pickup
+- Updates location to drop-off point after journey
+- Tracks availability based on journey completion time
 
-### 3.4 CabRequest (Data Transfer Object)
-**Package**: `com.sapient.nitrocab`
+---
 
-**Purpose**: Encapsulates customer booking request details
+### 4. **CabRequest** (Entity)
+**Purpose**: Represents a customer's cab booking request
 
 **Key Attributes**:
-- `bookingId`: Unique booking identifier
-- `pickupCode`: Pickup location code
-- `dropCode`: Drop-off location code
-- `pickupTime`: Requested pickup timestamp
+- `bookingId`: Unique identifier for the request
+- `pickupCode`: Location code for pickup
+- `dropCode`: Location code for drop-off
+- `pickupTime`: Scheduled pickup time
 
-**Immutability**: All fields are final, ensuring request data integrity
+---
 
-### 3.5 CabSystemConstants (Configuration)
-**Package**: `com.sapient.nitrocab`
-
-**Purpose**: Centralized system configuration constants
+### 5. **CabSystemConstants** (Configuration)
+**Purpose**: Centralized configuration for system parameters
 
 **Constants**:
 - `COMPANY_COST`: 5.0 (cost per unit distance)
-- `FARE`: 10.0 (customer fare per unit distance)
-- `DISTANCE_BETWEEN_LOCATIONS`: 2 km (distance unit)
-- `TIME_FOR_KM`: 2 minutes (travel time per km)
-
-### 3.6 CabNotAvailableException
-**Package**: `com.sapient.nitrocab`
-
-**Purpose**: Custom exception thrown when no cab can fulfill a request
+- `FARE`: 10.0 (fare charged per unit distance)
+- `DISTANCE_BETWEEN_LOCATIONS`: 2 km
+- `TIME_FOR_KM`: 2 minutes per km
 
 ---
 
-## 4. System Interactions
+### 6. **CabNotAvailableException** (Exception)
+**Purpose**: Custom exception thrown when no cab can serve a request
 
-### 4.1 Cab Registration Flow
-```
-Client → ICabBookingSystem.addCab()
-         ↓
-    CabBookingSystemImpl.addCab()
-         ↓
-    Add to availableCabs HashSet
-```
+---
 
-### 4.2 Cab Request Processing Flow
+## Component Interactions
+
+### Request Processing Flow:
+
 ```
-Client → ICabBookingSystem.requestForCab(CabRequest)
-         ↓
-    CabBookingSystemImpl.requestForCab()
-         ↓
-    ┌─────────────────────────────────┐
-    │ For each cab in availableCabs:  │
-    │  1. cab.gotTimeToServeThis()    │
-    │     ├─ Calculate time to reach  │
-    │     └─ Validate 15-min buffer   │
-    │  2. cab.getProfit()             │
-    │     ├─ Calculate distances      │
-    │     ├─ Calculate costs           │
-    │     └─ Calculate profit %        │
-    │  3. Select max profit cab       │
-    └─────────────────────────────────┘
-         ↓
-    selectedCab.addJourney(request)
-         ├─ Update cab location
-         ├─ Update availableFrom time
-         └─ Add request to history
-         ↓
-    Return cab.getId() to client
+[Customer] → [CabBookingSystemImpl] → [Available Cabs Pool]
+                     ↓
+              Profit Calculation
+                     ↓
+           For Each Available Cab:
+              1. Check Time Availability
+              2. Calculate Profit
+              3. Select Best Match
+                     ↓
+              Update Cab State
+                     ↓
+           Return Cab ID / Exception
 ```
 
-### 4.3 Profit Calculation Logic
-```
-Cab.getProfit(CabRequest)
-    ↓
-Calculate empty run distance (cab location → pickup location)
-    ↓
-Calculate ride distance (pickup → drop)
-    ↓
-Total cost = (empty run + ride) × COMPANY_COST
-    ↓
-Revenue = ride distance × FARE
-    ↓
-Profit % = ((Revenue - Cost) / Cost) × 100
-    ↓
-Return profit percentage
-```
+### Detailed Interaction Sequence:
 
-### 4.4 Time Validation Logic
-```
-Cab.gotTimeToServeThis(CabRequest)
-    ↓
-Calculate time to reach pickup = distance × TIME_FOR_KM
-    ↓
-Current availability + time to reach = arrival time
-    ↓
-Spare time = pickup time - arrival time
-    ↓
-Return (spare time >= 15 minutes)
-```
+1. **Request Initiation**:
+   - `CabBookingSystemImpl.requestForCab(CabRequest)` receives a booking request
 
-### 4.5 Component Interaction Diagram
+2. **Cab Evaluation**:
+   - System iterates through all cabs in `availableCabs` set
+   - For each cab:
+     - `cab.gotTimeToServeThis(request)` checks if cab can reach in time
+     - Calculates time to reach pickup location based on current location
+     - Ensures 15-minute buffer before pickup time
+
+3. **Profit Calculation**:
+   - `cab.getProfit(request)` computes profit percentage:
+     - **Cost Incurred** = (Distance to pickup + Travel distance) × COMPANY_COST
+     - **Revenue** = Travel distance × FARE
+     - **Profit %** = ((Revenue - Cost) / Cost) × 100
+
+4. **Cab Selection**:
+   - Selects cab with maximum profit (must be > 20%)
+   - If multiple cabs qualify, chooses the most profitable one
+
+5. **State Updates**:
+   - `cab.addJourney(request)` updates:
+     - Cab's location to drop-off point
+     - Availability timestamp based on journey duration
+     - Journey history for tracking
+
+6. **Response**:
+   - Returns selected cab's ID on success
+   - Throws `CabNotAvailableException` if no cab qualifies
+
+### Data Flow Example:
+
 ```
-┌──────────┐
-│  Client  │
-└────┬─────┘
-     │ addCab() / requestForCab()
-     ↓
-┌────────────────────────┐
-│ CabBookingSystemImpl   │
-│ - availableCabs: Set   │
-└────────┬───────────────┘
-         │ manages
-         ↓
-    ┌────────────┐         ┌──────────────┐
-    │    Cab     │←───────→│ CabRequest   │
-    │ - id       │  serves │ - bookingId  │
-    │ - location │         │ - pickupCode │
-    │ - requests │         │ - dropCode   │
-    └─────┬──────┘         └──────────────┘
-          │ uses
-          ↓
-    ┌─────────────────────┐
-    │ CabSystemConstants  │
-    │ - FARE              │
-    │ - COMPANY_COST      │
-    │ - DISTANCE_BETWEEN  │
-    │ - TIME_FOR_KM       │
-    └─────────────────────┘
+Request: Pickup at Location 5, Drop at Location 10, Time: 10:00 AM
+  ↓
+Cab A: Location 3, Available from 9:30 AM
+  → Time to reach: 4 km × 2 min/km = 8 min
+  → Arrives at: 9:38 AM (22 min before pickup) ✓
+  → Profit: ((10×10) - ((4+10)×5)) / (14×5) × 100 = 42.86% ✓
+  ↓
+Cab B: Location 8, Available from 9:45 AM
+  → Time to reach: 6 km × 2 min/km = 12 min
+  → Arrives at: 9:57 AM (3 min before pickup) ✗
+  ↓
+Result: Cab A selected, location updated to 10, available from 10:20 AM
 ```
 
 ---
 
-## 5. Assumptions and Constraints
+## System Assumptions
 
-### Assumptions
-- Cab requests are ordered by time (request at time t2 comes after request at time t1 where t1 < t2)
-- Location codes are numeric and sequential
-- All cabs have uniform characteristics (speed, capacity)
-- Distances between consecutive location codes are uniform (2 km)
-
-### Business Constraints
-- Minimum profit threshold: 20%
-- Minimum spare time before pickup: 15 minutes
-- Fixed pricing: ₹10 per unit distance (fare), ₹5 per unit distance (cost)
-
-### Technical Constraints
-- Thread safety not guaranteed (single-threaded operations assumed)
-- No persistence layer (in-memory storage only)
-- Cab capacity not considered (single passenger assumed)
-
----
-
-## 6. Building and Testing
-
-### Build Commands
-```bash
-mvn clean compile    # Compile the project
-mvn test            # Run unit tests
-mvn package         # Create JAR package
-```
-
-### Test Coverage
-The system includes comprehensive unit tests for:
-- `CabBookingTest`: End-to-end booking scenarios
-- `CabRequestTest`: Request validation
-- `CabTest`: Individual cab operations and calculations
+- Cab requests are ordered by time (chronological order)
+- Request at time t2 comes after request at time t1 where t1 < t2
+- All locations are represented by integer codes
+- Distance between consecutive locations is constant (2 km)
+- Minimum 15-minute buffer required between cab arrival and pickup time
+- Minimum 20% profit margin required for cab allocation
